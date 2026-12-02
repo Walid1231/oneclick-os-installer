@@ -16,6 +16,7 @@ Exit codes: 0 = OK, 1 = error, 2 = checksum/signature FAILED, 130 = cancelled.
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -90,6 +91,13 @@ def cmd_cached(args) -> int:
     return 0
 
 
+def _github_annotation(level: str, title: str, message: str) -> None:
+    """On GitHub Actions, also show the result as a note on the run's summary page."""
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        text = message.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+        print(f"::{level} title=catalog {title}::{text}")
+
+
 def cmd_check(args) -> int:
     manager = _manager(args, TerminalProgress())
     ids = [args.distro] if args.distro else list(manager.catalog.linux)
@@ -97,11 +105,15 @@ def cmd_check(args) -> int:
     for distro_id in ids:
         try:
             c = manager.check_entry(distro_id)
-            print(f"OK   {distro_id:<8} {c.iso_name}  {human_size(c.size)}  "
-                  f"resume={'yes' if c.resumable else 'NO'}  signature={c.signature.status}")
+            line = (f"OK   {distro_id:<8} {c.iso_name}  {human_size(c.size)}  "
+                    f"resume={'yes' if c.resumable else 'NO'}  signature={c.signature.status}"
+                    f" ({c.signature.fingerprint or c.signature.detail})")
+            print(line)
+            _github_annotation("notice", distro_id, line)
         except IsoManagerError as exc:
             failed += 1
             print(f"FAIL {distro_id:<8} {exc}")
+            _github_annotation("error", distro_id, str(exc))
     return 1 if failed else 0
 
 
