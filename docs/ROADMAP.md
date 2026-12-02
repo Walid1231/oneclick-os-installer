@@ -36,7 +36,7 @@ oneclick-os-installer/
 │   │   ├── windows.py     Windows backend (PowerShell Storage cmdlets, registry)
 │   │   ├── common.py      shared tables: GPT type IDs, VM name hints
 │   │   └── report.py      prints the terminal tables
-│   ├── downloader/        STAGE 2: distro catalog, download, checksum + signature check
+│   ├── iso_manager/       STAGE 2 (done): catalog.json, resumable download, SHA-256 + GPG check, cache
 │   ├── answerfiles/       STAGE 3: fills templates -> autounattend.xml / user-data / ks.cfg / preseed.cfg
 │   ├── safety/            STAGE 4: Plan objects, dry-run, confirmation text, disk-identity + VM guard
 │   ├── usb/               STAGE 5: builds the bootable USB
@@ -46,7 +46,6 @@ oneclick-os-installer/
 │       ├── safe_run.py    the ONLY way to start outside programs (allow-list)
 │       └── units.py       bytes -> "476.9 GiB"
 ├── templates/             answer-file templates (*.j2)        [Stage 3]
-├── data/distros.json      ISO + checksum + signature URLs      [Stage 2]
 ├── oneclick_app.py        starting point for the .exe
 ├── build_exe.bat          build the .exe yourself on Windows
 ├── requirements-build.txt PySide6 + PyInstaller
@@ -67,7 +66,7 @@ by attaching the ISO plus the answer file, with no USB needed.
 |---|---|---|---|
 | **1. Detector** ✅ | Reads OS, boot mode, Secure Boot, CPU, RAM, disks, partitions | Nothing | `python -m oneclick detect` shows correct tables in a Windows VM and a Linux VM (UEFI and BIOS), and all tests pass |
 | **1b. App window + .exe** ✅ | PySide6 window with the 5 steps (only "Scan this PC" active). GitHub Actions builds `OneClickOSInstaller.exe` and publishes it on every `v*` tag | Only its own log file | The .exe opens from the Desktop and shows the scan. Each later stage switches on its step in the same window |
-| **2. ISO downloader** | `data/distros.json` catalog, resumable download, SHA-256 check, GPG signature check | Only the `downloads/` folder | Ubuntu, Fedora and Debian ISOs download and verify. A corrupted file is rejected. Windows uses the official Microsoft ISO that the user downloads or points to |
+| **2. ISO manager** ✅ | `data/distros.json` catalog, resumable download, SHA-256 check, GPG signature check | Only the `downloads/` folder | Ubuntu, Fedora and Debian ISOs download and verify. A corrupted file is rejected. Windows uses the official Microsoft ISO that the user downloads or points to |
 | **3. Answer-file generator** | Templates and a form (user, password, language, timezone, disk layout), producing `autounattend.xml`, Ubuntu `user-data`, Fedora `ks.cfg` and Debian `preseed.cfg` | Only an `output/` folder | Each file installs its OS **in a VM with no questions asked**. Windows XML validates. Passwords are never logged |
 | **4. Safety layer** | `Plan` / `Action` classes, dry-run printer, confirmation text listing every disk and partition, disk-identity re-check, VM guard, backup warning | Nothing (it guards the others) | Every later stage can only write through a confirmed `Plan`, and tests prove that a changed disk aborts the run |
 | **5. USB creator** | Ventoy-style USB: install Ventoy, copy ISOs and answer files, write `ventoy.json` | **Only a removable disk that isn't the system disk** | Tested first on a disk-image file, then on a USB passed through to a VM. That USB boots in a UEFI VM and installs unattended |
@@ -78,4 +77,4 @@ by attaching the ISO plus the answer file, with no USB needed.
 - **Dual boot from an empty disk needs two installer runs** (Windows first, then Linux). Fully "boot the USB once" needs Windows' first-logon step to reboot back into the USB. This is doable, but it's the trickiest part, so it's Stage 6.
 - **Secure Boot + Ventoy:** on real PCs with Secure Boot on, Ventoy needs a one-time key enrollment (MOK). The detector already reports Secure Boot so the GUI can warn the user.
 - **Windows 11 requirements** (TPM 2.0, Secure Boot): in VMs, enable a virtual TPM (VirtualBox 7+ or QEMU with swtpm). Activation is never bypassed.
-- **ISO links change:** keep URLs in `data/distros.json`, not in the code.
+- **ISO links change:** URLs live in `oneclick/iso_manager/catalog.json`, not in the code, and GitHub checks every link each Monday (`catalog-check` job).

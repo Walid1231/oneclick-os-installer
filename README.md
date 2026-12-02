@@ -1,8 +1,8 @@
 # OneClick OS Installer
 
 Prepares fully unattended Windows / Linux / dual-boot installations.
-**Current version: 0.1 – scans your PC (read-only).** Later stages add
-ISO download, installation settings, USB creation and dual boot.
+**Current version: 0.2.** Scans your PC (read-only) and downloads + verifies
+official Linux ISOs. Later stages add installation settings, USB creation and dual boot.
 
 ## Get the app (Windows)
 1. Open this repo's **Releases** page (right side of the repo's main page).
@@ -21,8 +21,21 @@ result anywhere, or **Save report...** to save it as a file.
 - Stages that write to disks will be developed and tested ONLY inside virtual
   machines, and will refuse to run outside a VM during development.
 
+## Download and verify ISOs (terminal, Stage 2)
+```
+python -m oneclick.iso_manager list                 # Ubuntu, Fedora, Debian, Mint, Windows 11
+python -m oneclick.iso_manager download ubuntu      # download + SHA-256 + GPG check
+python -m oneclick.iso_manager cached               # what is already downloaded
+python -m oneclick.iso_manager check                # are the catalog links still OK?
+python -m oneclick.iso_manager windows open         # Microsoft's official page
+python -m oneclick.iso_manager windows check C:\Users\you\Downloads\Win11.iso
+```
+ISOs go to `<your home>/OneClickOS/isos` (change with `--dir` or `ONECLICK_ISO_DIR`).
+Interrupted downloads continue where they stopped. For the extra GPG signature check
+on Windows, install [Gpg4win](https://gpg4win.org); without it, SHA-256 is still checked.
+
 ## For developers
-Requires Python 3.10 or newer.
+Requires Python 3.10 or newer and `pip install -r requirements.txt`.
 
 ```
 python -m oneclick detect           # terminal tables (no extra libraries needed)

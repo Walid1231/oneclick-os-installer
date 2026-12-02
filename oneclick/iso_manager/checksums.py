@@ -110,8 +110,19 @@ def find_iso(checksums: dict[str, str], pattern: str) -> tuple[str, str]:
             f"Files in the list: {listed}"
         )
     if len(matches) > 1:
-        raise CatalogError(f"More than one file matches '{pattern}': {', '.join(matches)}. "
-                           "Make the pattern in catalog.json more specific.")
+        # Several versions are listed (e.g. Ubuntu keeps 26.04 AND 26.04.1). If the pattern
+        # marks the version with (?P<version>...), pick the newest one.
+        if "version" not in regex.groupindex:
+            raise CatalogError(f"More than one file matches '{pattern}': {', '.join(matches)}. "
+                               "Make the pattern in catalog.json more specific, or mark the "
+                               "version part with (?P<version>...) so the newest is chosen.")
+
+        def version_key(name: str) -> tuple[int, ...]:
+            # "26.04.1" -> (26, 4, 1), which sorts after "26.04" -> (26, 4)
+            return tuple(int(n) for n in re.findall(r"\d+", regex.fullmatch(name).group("version")))
+
+        newest = max(matches, key=version_key)
+        return newest, checksums[newest]
     return matches[0], checksums[matches[0]]
 
 

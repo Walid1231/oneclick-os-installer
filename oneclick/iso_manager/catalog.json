@@ -14,7 +14,8 @@
     "  fingerprints          the distro's official signing keys (40 hex characters)",
     "  key_urls              where to download those keys (the fingerprint is checked,",
     "                        so the source of the key file does not matter for safety)",
-    "  iso_pattern           regex for the ISO file name inside the checksum list"
+    "  iso_pattern           regex for the ISO file name inside the checksum list;",
+    "                        (?P<version>...) marks the version: if several match, the newest wins"
   ],
   "linux": {
     "ubuntu": {
@@ -36,7 +37,7 @@
           "https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0xC5986B4F1257FFA86632CBA746181433FBB75451"
         ]
       },
-      "iso_pattern": "ubuntu-26\\.04(\\.\\d+)?-desktop-amd64\\.iso",
+      "iso_pattern": "ubuntu-(?P<version>26\\.04(\\.\\d+)?)-desktop-amd64\\.iso",
       "unattended": "autoinstall (cloud-init user-data)"
     },
     "fedora": {
@@ -73,7 +74,7 @@
           "https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0x10460DAD76165AD81FBC0CE9988021A964E6EA7D"
         ]
       },
-      "iso_pattern": "debian-13\\.\\d+\\.\\d+-amd64-netinst\\.iso",
+      "iso_pattern": "debian-(?P<version>13\\.\\d+\\.\\d+)-amd64-netinst\\.iso",
       "unattended": "preseed"
     },
     "mint": {

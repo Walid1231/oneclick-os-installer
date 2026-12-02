@@ -149,11 +149,16 @@ class TestChecksums(unittest.TestCase):
         self.assertEqual(sums["linuxmint-22.3-cinnamon-64bit.iso"], b.lower())
         self.assertEqual(sums["Fedora-Workstation-Live-45-1.6.x86_64.iso"], c)
 
-    def test_find_iso(self):
-        sums = {"ubuntu-26.04.1-desktop-amd64.iso": "1" * 64,
+    def test_find_iso_picks_newest_point_release(self):
+        # The real Ubuntu list holds 26.04 AND 26.04.1 (found by the GitHub catalog check).
+        sums = {"ubuntu-26.04-desktop-amd64.iso": "0" * 64,
+                "ubuntu-26.04.1-desktop-amd64.iso": "1" * 64,
                 "ubuntu-26.04.1-live-server-amd64.iso": "2" * 64}
-        name, sha = find_iso(sums, r"ubuntu-26\.04(\.\d+)?-desktop-amd64\.iso")
+        pattern = load_catalog().get("ubuntu").iso_pattern
+        name, sha = find_iso(sums, pattern)
         self.assertEqual((name, sha), ("ubuntu-26.04.1-desktop-amd64.iso", "1" * 64))
+        with self.assertRaisesRegex(Exception, "more specific"):
+            find_iso(sums, r"ubuntu-26\.04(\.\d+)?-desktop-amd64\.iso")   # no version group
         with self.assertRaisesRegex(Exception, "update catalog.json"):
             find_iso(sums, r"ubuntu-28\.04.*")
 
