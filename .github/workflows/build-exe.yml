@@ -3,6 +3,7 @@
 # When it runs:
 #   - every push to main      -> tests + .exe saved as a downloadable "artifact"
 #   - every tag like v0.1.0   -> the same, plus a Release with the .exe attached
+#   - you publish a Release   -> the .exe is built and attached to that Release
 #   - "Run workflow" button   -> on demand, from the Actions tab
 name: Build Windows app
 
@@ -10,6 +11,8 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -62,11 +65,12 @@ jobs:
         with:
           name: OneClickOSInstaller-windows
           path: dist/OneClickOSInstaller.exe
-      - name: Publish a Release (tags only)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Attach the .exe to the Release (releases and v* tags only)
+        if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: dist/OneClickOSInstaller.exe
+          append_body: true
           body: |
             Download **OneClickOSInstaller.exe** below and put it on your Desktop.
             This version is READ-ONLY: it scans your PC and cannot change any disk.
