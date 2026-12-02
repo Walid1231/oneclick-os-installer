@@ -1,4 +1,5 @@
 # Everything needed to run the program window and build the .exe.
 # Install with:  pip install -r requirements-build.txt
+requests>=2.31          # downloads (Stage 2: ISO manager)
 PySide6-Essentials>=6.7   # Qt for Python: windows, buttons, tables (smaller than full PySide6)
 pyinstaller>=6.6          # packs Python + the app into one OneClickOSInstaller.exe

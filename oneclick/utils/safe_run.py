@@ -23,8 +23,8 @@ import shutil      # shutil.which() finds where a program is installed
 import subprocess  # the standard way to run another program from Python
 
 # ---------------------------------------------------------------------------
-# Layer 1: the only programs the detector is allowed to start.
-# Every one of these only READS information.
+# Layer 1: the only programs the app is allowed to start.
+# None of these can change a disk or a partition.
 # ---------------------------------------------------------------------------
 ALLOWED_PROGRAMS = {
     "lsblk",                # Linux: lists disks and partitions (read-only)
@@ -32,6 +32,8 @@ ALLOWED_PROGRAMS = {
     "systemd-detect-virt",  # Linux: tells us if we are inside a virtual machine
     "powershell",           # Windows PowerShell 5.1 (comes with every Windows 10/11)
     "pwsh",                 # PowerShell 7 (optional, newer)
+    "gpg",                  # GnuPG: checks signatures of checksum files (Stage 2). It is only
+    "gpg2",                 #   ever run with --homedir pointing at a throw-away temp folder.
 }
 
 # ---------------------------------------------------------------------------
@@ -100,20 +102,42 @@ def _powershell_script_text(args: list[str]) -> str:
 def run_readonly(args: list[str], timeout: int = 30) -> str:
     """
     Run a read-only command and return what it printed (stdout) as text.
+    Raises CommandFailed if the program reports an error (non-zero exit code).
 
     args    - the command as a LIST, e.g. ["lsblk", "-J"]. Using a list
               (not one string) means no shell is involved, so nothing in
               the arguments can be misread as an extra command.
     timeout - give up after this many seconds so the app never hangs.
     """
+    result = run_allowed(args, timeout=timeout)
+    # A non-zero exit code means the program reported an error.
+    if result.returncode != 0:
+        # Keep the error short so it fits in a warning line.
+        message = (result.stderr or result.stdout or "").strip().splitlines()
+        first_line = message[0] if message else "no error text"
+        raise CommandFailed(f"'{_program_name(args)}' exited with code {result.returncode}: {first_line}")
+    # Some Windows tools put an invisible "BOM" mark at the start; remove it.
+    return result.stdout.lstrip("\ufeff")
+
+
+def _program_name(args: list[str]) -> str:
+    """Just the program name: "C:\\...\\powershell.exe" -> "powershell"."""
+    program = os.path.basename(args[0]).lower()
+    return program[: -len(".exe")] if program.endswith(".exe") else program
+
+
+def run_allowed(args: list[str], timeout: int = 30) -> subprocess.CompletedProcess:
+    """
+    Same safety checks as run_readonly, but returns the whole result
+    (exit code, stdout, stderr) instead of raising on a non-zero exit code.
+    GnuPG needs this: it exits with 1 for a bad signature, and we still
+    want to read its status lines to explain WHY.
+    """
     # An empty command makes no sense; refuse it.
     if not args:
         raise ReadOnlyViolation("empty command")
 
-    # Take just the program name: "C:\\...\\powershell.exe" -> "powershell".
-    program = os.path.basename(args[0]).lower()
-    if program.endswith(".exe"):
-        program = program[: -len(".exe")]
+    program = _program_name(args)
 
     # Layer 1: is the program on our allow-list?
     if program not in ALLOWED_PROGRAMS:
@@ -142,7 +166,7 @@ def run_readonly(args: list[str], timeout: int = 30) -> str:
             timeout=timeout,          # stop waiting after N seconds
             shell=False,              # NO shell: safer, no command injection
             creationflags=flags,      # hide console window on Windows
-            check=False,              # we check the exit code ourselves below
+            check=False,              # the caller checks the exit code
         )
     except subprocess.TimeoutExpired as exc:
         # The program took too long.
@@ -151,12 +175,4 @@ def run_readonly(args: list[str], timeout: int = 30) -> str:
         # The program could not be started at all.
         raise CommandFailed(f"could not start '{program}': {exc}") from exc
 
-    # A non-zero exit code means the program reported an error.
-    if result.returncode != 0:
-        # Keep the error short so it fits in a warning line.
-        message = (result.stderr or result.stdout or "").strip().splitlines()
-        first_line = message[0] if message else "no error text"
-        raise CommandFailed(f"'{program}' exited with code {result.returncode}: {first_line}")
-
-    # Some Windows tools put an invisible "BOM" mark at the start; remove it.
-    return result.stdout.lstrip("\ufeff")
+    return result  # the caller decides what the exit code means

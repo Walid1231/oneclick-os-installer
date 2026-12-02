@@ -1,9 +1,8 @@
-# Stage 1 needs nothing outside the standard library.
+# Needed to run the app from source.
+requests>=2.31   # Stage 2: downloading ISO files and checksum lists
+
 # Optional, gives more exact CPU-core and RAM numbers:
 psutil>=5.9
 
-# Later stages (do not install yet):
-# PySide6      - GUI (Stage 7)
-# requests     - ISO downloads (Stage 2)
-# Jinja2       - answer-file templates (Stage 3)
-# PyYAML       - Ubuntu autoinstall user-data (Stage 3)
+# For the program window and the .exe, see requirements-build.txt
+# (PySide6-Essentials + PyInstaller).

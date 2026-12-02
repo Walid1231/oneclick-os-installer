@@ -1,0 +1,105 @@
+{
+  "_about": [
+    "Catalog of supported operating systems. Links change over time: when a",
+    "distro releases a new version, update 'version', 'base_url' and the",
+    "patterns here. Run:  python -m oneclick.iso_manager check  to test all links.",
+    "",
+    "Fields:",
+    "  base_url              official folder that holds the ISO and its checksum list",
+    "  checksum_file         name of the checksum list in base_url (fixed name), or",
+    "  checksum_file_pattern regex to find it in the folder listing (Fedora's name changes)",
+    "  signature             how the checksum list is signed:",
+    "                          detached    = separate signature file (signature.file)",
+    "                          clearsigned = signature is inside the checksum file",
+    "  fingerprints          the distro's official signing keys (40 hex characters)",
+    "  key_urls              where to download those keys (the fingerprint is checked,",
+    "                        so the source of the key file does not matter for safety)",
+    "  iso_pattern           regex for the ISO file name inside the checksum list"
+  ],
+  "linux": {
+    "ubuntu": {
+      "name": "Ubuntu Desktop",
+      "version": "26.04 LTS (Resolute Raccoon)",
+      "arch": "x86_64",
+      "download_page": "https://ubuntu.com/download/desktop",
+      "base_url": "https://releases.ubuntu.com/26.04/",
+      "checksum_file": "SHA256SUMS",
+      "signature": {
+        "type": "detached",
+        "file": "SHA256SUMS.gpg",
+        "fingerprints": [
+          "843938DF228D22F7B3742BC0D94AA3F0EFE21092",
+          "C5986B4F1257FFA86632CBA746181433FBB75451"
+        ],
+        "key_urls": [
+          "https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0x843938DF228D22F7B3742BC0D94AA3F0EFE21092",
+          "https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0xC5986B4F1257FFA86632CBA746181433FBB75451"
+        ]
+      },
+      "iso_pattern": "ubuntu-26\\.04(\\.\\d+)?-desktop-amd64\\.iso",
+      "unattended": "autoinstall (cloud-init user-data)"
+    },
+    "fedora": {
+      "name": "Fedora Workstation",
+      "version": "45",
+      "arch": "x86_64",
+      "download_page": "https://fedoraproject.org/workstation/download",
+      "base_url": "https://download.fedoraproject.org/pub/fedora/linux/releases/45/Workstation/x86_64/iso/",
+      "checksum_file_pattern": "Fedora-Workstation-45-[0-9.]+-x86_64-CHECKSUM",
+      "signature": {
+        "type": "clearsigned",
+        "fingerprints": ["4F50A6114CD5C6976A7F1179655A4B02F577861E"],
+        "key_urls": ["https://fedoraproject.org/fedora.gpg"]
+      },
+      "iso_pattern": "Fedora-Workstation-Live-.*45.*\\.iso",
+      "unattended": "kickstart (Stage 3 may need the Fedora Everything netinstall ISO instead of the Live ISO)"
+    },
+    "debian": {
+      "name": "Debian (netinst)",
+      "version": "13 (trixie)",
+      "arch": "x86_64",
+      "download_page": "https://www.debian.org/distrib/netinst",
+      "base_url": "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/",
+      "checksum_file": "SHA256SUMS",
+      "signature": {
+        "type": "detached",
+        "file": "SHA256SUMS.sign",
+        "fingerprints": [
+          "DF9B9C49EAA9298432589D76DA87E80D6294BE9B",
+          "10460DAD76165AD81FBC0CE9988021A964E6EA7D"
+        ],
+        "key_urls": [
+          "https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0xDF9B9C49EAA9298432589D76DA87E80D6294BE9B",
+          "https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0x10460DAD76165AD81FBC0CE9988021A964E6EA7D"
+        ]
+      },
+      "iso_pattern": "debian-13\\.\\d+\\.\\d+-amd64-netinst\\.iso",
+      "unattended": "preseed"
+    },
+    "mint": {
+      "name": "Linux Mint Cinnamon",
+      "version": "22.3 (Zena)",
+      "arch": "x86_64",
+      "download_page": "https://linuxmint.com/download.php",
+      "base_url": "https://mirrors.kernel.org/linuxmint/stable/22.3/",
+      "checksum_file": "sha256sum.txt",
+      "signature": {
+        "type": "detached",
+        "file": "sha256sum.txt.gpg",
+        "fingerprints": ["27DEB15644C6B3CF3BD7D291300F846BA25BAE09"],
+        "key_urls": [
+          "https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0x27DEB15644C6B3CF3BD7D291300F846BA25BAE09"
+        ]
+      },
+      "iso_pattern": "linuxmint-22\\.3-cinnamon-64bit\\.iso",
+      "unattended": "preseed via Ubiquity (limited). Mint 27, due Christmas 2026, uses a new installer: re-check then"
+    }
+  },
+  "windows": {
+    "windows11": {
+      "name": "Windows 11 (multi-edition ISO, x64)",
+      "download_page": "https://www.microsoft.com/software-download/windows11",
+      "hash_info": "Microsoft lists the SHA-256 of each language's ISO in the 'Verify your download' section of the same page."
+    }
+  }
+}
