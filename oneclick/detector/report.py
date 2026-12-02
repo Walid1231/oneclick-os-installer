@@ -1,15 +1,94 @@
 """
-report.py - Print a SystemInfo as clean, readable tables in the terminal.
+report.py - Turn a SystemInfo into rows of text, and print them as tables.
 
-We draw tables with plain ASCII characters (+ - |) because some Windows
-terminals cannot show fancy box-drawing characters.
+The row-building functions (system_rows, disk_rows, partition_rows) are
+shared: the terminal report below uses them, and so does the program
+window (oneclick/gui/detect_page.py). That way both always show exactly
+the same information.
+
+We draw terminal tables with plain ASCII characters (+ - |) because some
+Windows terminals cannot show fancy box-drawing characters.
 """
 
 from __future__ import annotations
 
 from ..utils.units import human_size
-from .models import SystemInfo
+from .models import DiskInfo, SystemInfo
 
+# Column titles, shared by the terminal report and the program window.
+SYSTEM_HEADERS = ["Item", "Value"]
+DISK_HEADERS = ["Disk", "Model", "Size", "Type", "Bus", "Table", "Unallocated", "Notes"]
+PARTITION_HEADERS = ["Partition", "Size", "Filesystem", "Free", "Mounted at", "Role", "Label"]
+
+# Text shown next to the disk that holds the running operating system.
+SYSTEM_DISK_NOTE = "RUNNING OS IS HERE"
+
+
+def _text(value) -> str:
+    """Show None as '-', everything else as text."""
+    return "-" if value in (None, "") else str(value)
+
+
+# ===========================================================================
+# Row builders (used by both the terminal and the window)
+# ===========================================================================
+
+def system_rows(info: SystemInfo) -> list[list[str]]:
+    """Rows for the SYSTEM table: [item name, value]."""
+    cpu = info.cpu_model
+    if info.cpu_cores or info.cpu_threads:
+        cpu += f"  ({_text(info.cpu_cores)} cores / {_text(info.cpu_threads)} threads)"
+    return [
+        ["Operating system", info.os_name],
+        ["Version", info.os_version],
+        ["Architecture", info.architecture],
+        ["Boot mode", info.boot_mode],
+        ["Secure Boot", info.secure_boot],
+        ["CPU", cpu],
+        ["RAM", human_size(info.ram_bytes)],
+        ["Running as admin/root", "Yes" if info.is_admin else "No"],
+        ["Virtual machine", info.virtual_machine or "No (looks like real hardware)"],
+    ]
+
+
+def disk_rows(info: SystemInfo) -> list[list[str]]:
+    """Rows for the DISKS table, one row per disk, in the same order as info.disks."""
+    rows = []
+    for d in info.disks:
+        notes = []
+        if d.is_system_disk:
+            notes.append(SYSTEM_DISK_NOTE)   # the disk we must protect most
+        if d.is_removable:
+            notes.append("removable")
+        rows.append([
+            d.name,
+            _text(d.model),
+            human_size(d.size_bytes),
+            d.disk_type,
+            _text(d.bus),
+            d.partition_table,
+            human_size(d.unallocated_bytes),
+            ", ".join(notes) or "-",
+        ])
+    return rows
+
+
+def partition_rows(disk: DiskInfo) -> list[list[str]]:
+    """Rows for the PARTITIONS table of one disk."""
+    return [[
+        p.name,
+        human_size(p.size_bytes),
+        _text(p.filesystem),
+        human_size(p.free_bytes),
+        _text(p.mount_point),
+        _text(p.role),
+        _text(p.label),
+    ] for p in disk.partitions]
+
+
+# ===========================================================================
+# Terminal output
+# ===========================================================================
 
 def format_table(headers: list[str], rows: list[list[str]]) -> str:
     """
@@ -37,11 +116,6 @@ def format_table(headers: list[str], rows: list[list[str]]) -> str:
     return "\n".join(out)
 
 
-def _text(value) -> str:
-    """Show None as '-', everything else as text."""
-    return "-" if value in (None, "") else str(value)
-
-
 def render_report(info: SystemInfo) -> str:
     """Build the full multi-section report as one string."""
     parts: list[str] = []
@@ -49,72 +123,27 @@ def render_report(info: SystemInfo) -> str:
     parts.append(" OneClick OS Installer - System Detector   (READ-ONLY: nothing is changed)")
     parts.append("=" * 72)
 
-    # ---------------- Section 1: the computer ----------------
-    cpu = info.cpu_model
-    if info.cpu_cores or info.cpu_threads:
-        cpu += f"  ({_text(info.cpu_cores)} cores / {_text(info.cpu_threads)} threads)"
-    system_rows = [
-        ["Operating system", info.os_name],
-        ["Version", info.os_version],
-        ["Architecture", info.architecture],
-        ["Boot mode", info.boot_mode],
-        ["Secure Boot", info.secure_boot],
-        ["CPU", cpu],
-        ["RAM", human_size(info.ram_bytes)],
-        ["Running as admin/root", "Yes" if info.is_admin else "No"],
-        ["Virtual machine", info.virtual_machine or "No (looks like real hardware)"],
-    ]
+    # Section 1: the computer
     parts.append("\nSYSTEM")
-    parts.append(format_table(["Item", "Value"], system_rows))
+    parts.append(format_table(SYSTEM_HEADERS, system_rows(info)))
 
-    # ---------------- Section 2: disks overview ----------------
-    disk_rows = []
-    for d in info.disks:
-        notes = []
-        if d.is_system_disk:
-            notes.append("RUNNING OS IS HERE")   # the disk we must protect most
-        if d.is_removable:
-            notes.append("removable")
-        disk_rows.append([
-            d.name,
-            _text(d.model),
-            human_size(d.size_bytes),
-            d.disk_type,
-            _text(d.bus),
-            d.partition_table,
-            human_size(d.unallocated_bytes),
-            ", ".join(notes) or "-",
-        ])
+    # Section 2: disks overview
     parts.append("\nDISKS")
-    if disk_rows:
-        parts.append(format_table(
-            ["Disk", "Model", "Size", "Type", "Bus", "Table", "Unallocated", "Notes"],
-            disk_rows,
-        ))
+    rows = disk_rows(info)
+    if rows:
+        parts.append(format_table(DISK_HEADERS, rows))
     else:
         parts.append("  (no disks found - see warnings below)")
 
-    # ---------------- Section 3: partitions of each disk ----------------
+    # Section 3: partitions of each disk
     for d in info.disks:
         parts.append(f"\nPARTITIONS ON {d.name}  ({d.partition_table}, {human_size(d.size_bytes)})")
         if not d.partitions:
             parts.append("  (no partitions - empty disk)")
             continue
-        rows = [[
-            p.name,
-            human_size(p.size_bytes),
-            _text(p.filesystem),
-            human_size(p.free_bytes),
-            _text(p.mount_point),
-            _text(p.role),
-            _text(p.label),
-        ] for p in d.partitions]
-        parts.append(format_table(
-            ["Partition", "Size", "Filesystem", "Free", "Mounted at", "Role", "Label"],
-            rows,
-        ))
+        parts.append(format_table(PARTITION_HEADERS, partition_rows(d)))
 
-    # ---------------- Section 4: warnings ----------------
+    # Section 4: warnings
     if info.warnings:
         parts.append("\nWARNINGS")
         parts += [f"  ! {w}" for w in info.warnings]

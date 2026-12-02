@@ -9,6 +9,7 @@ computer, touch no disks, and also check the Windows code on Linux.
 """
 
 import json
+import platform
 import subprocess
 import unittest
 from pathlib import Path
@@ -116,8 +117,8 @@ class TestSafety(unittest.TestCase):
     def test_our_windows_script_passes_the_check(self):
         check_powershell_script(POWERSHELL_SCRIPT)   # must not raise
 
-    def test_linux_detector_only_runs_allowed_programs(self):
-        # Record every program detect_linux() starts.
+    def _programs_started_by(self, detect_function):
+        """Run a detector for real and record every program it starts."""
         started = []
         real_run = subprocess.run
 
@@ -126,9 +127,24 @@ class TestSafety(unittest.TestCase):
             return real_run(args, *a, **kw)
 
         with mock.patch("subprocess.run", side_effect=spy):
-            info = detect_linux()
+            info = detect_function()
         self.assertIsInstance(info, SystemInfo)
+        return info, started
+
+    @unittest.skipUnless(platform.system() == "Linux", "Linux only")
+    def test_linux_detector_only_runs_allowed_programs(self):
+        _info, started = self._programs_started_by(detect_linux)
         self.assertTrue(all(p in ALLOWED_PROGRAMS for p in started), started)
+
+    @unittest.skipUnless(platform.system() == "Windows", "Windows only")
+    def test_windows_detector_real_run(self):
+        # Runs the REAL PowerShell query (on GitHub's Windows machine or your PC).
+        from oneclick.detector.windows import detect_windows
+        info, started = self._programs_started_by(detect_windows)
+        self.assertEqual(started, ["powershell"])          # exactly one, allow-listed program
+        self.assertGreaterEqual(len(info.disks), 1, info.warnings)
+        self.assertIn(info.boot_mode, ("UEFI", "Legacy BIOS"))
+        self.assertTrue(any(d.is_system_disk for d in info.disks))
 
 
 class TestReport(unittest.TestCase):

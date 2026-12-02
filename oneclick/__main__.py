@@ -2,7 +2,8 @@
 __main__.py - Lets you run the app from a terminal:
 
     python -m oneclick detect           # show the tables
-    python -m oneclick detect --json    # same data as JSON (the GUI will use this later)
+    python -m oneclick detect --json    # same data as JSON
+    python -m oneclick gui              # open the program window (needs PySide6)
 """
 
 from __future__ import annotations
@@ -22,7 +23,14 @@ def main() -> int:
     detect = sub.add_parser("detect", help="show system information (read-only)")
     detect.add_argument("--json", action="store_true", help="print JSON instead of tables")
 
+    sub.add_parser("gui", help="open the program window")
+
     args = parser.parse_args()   # read what the user typed
+
+    if args.command == "gui":
+        # Imported only here, so "detect" still works without PySide6 installed.
+        from .gui.app import main as gui_main
+        return gui_main([sys.argv[0]])
 
     if args.command == "detect":
         info = detect_system()   # collect the information (reads only)

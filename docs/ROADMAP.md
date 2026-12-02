@@ -41,12 +41,16 @@ oneclick-os-installer/
 │   ├── safety/            STAGE 4: Plan objects, dry-run, confirmation text, disk-identity + VM guard
 │   ├── usb/               STAGE 5: builds the bootable USB
 │   ├── planner/           STAGE 6: partition layouts for Windows / Linux / dual boot
-│   ├── gui/               STAGE 7: PySide6 windows (only calls the modules above)
+│   ├── gui/               PySide6 window (Stage 1b, done): only calls the modules above
 │   └── utils/
 │       ├── safe_run.py    the ONLY way to start outside programs (allow-list)
 │       └── units.py       bytes -> "476.9 GiB"
 ├── templates/             answer-file templates (*.j2)        [Stage 3]
 ├── data/distros.json      ISO + checksum + signature URLs      [Stage 2]
+├── oneclick_app.py        starting point for the .exe
+├── build_exe.bat          build the .exe yourself on Windows
+├── requirements-build.txt PySide6 + PyInstaller
+├── .github/workflows/     GitHub builds + tests the .exe on real Windows
 ├── tests/                 automatic tests + fixtures (saved sample outputs)
 ├── vm/                    scripts to create test VMs (QEMU + OVMF, VirtualBox)  [Stage 3+]
 └── logs/                  run logs (not committed to git)
@@ -62,12 +66,13 @@ by attaching the ISO plus the answer file, with no USB needed.
 | Stage | What it builds | What it is allowed to write | Done when |
 |---|---|---|---|
 | **1. Detector** ✅ | Reads OS, boot mode, Secure Boot, CPU, RAM, disks, partitions | Nothing | `python -m oneclick detect` shows correct tables in a Windows VM and a Linux VM (UEFI and BIOS), and all tests pass |
+| **1b. App window + .exe** ✅ | PySide6 window with the 5 steps (only "Scan this PC" active). GitHub Actions builds `OneClickOSInstaller.exe` and publishes it on every `v*` tag | Only its own log file | The .exe opens from the Desktop and shows the scan. Each later stage switches on its step in the same window |
 | **2. ISO downloader** | `data/distros.json` catalog, resumable download, SHA-256 check, GPG signature check | Only the `downloads/` folder | Ubuntu, Fedora and Debian ISOs download and verify. A corrupted file is rejected. Windows uses the official Microsoft ISO that the user downloads or points to |
 | **3. Answer-file generator** | Templates and a form (user, password, language, timezone, disk layout), producing `autounattend.xml`, Ubuntu `user-data`, Fedora `ks.cfg` and Debian `preseed.cfg` | Only an `output/` folder | Each file installs its OS **in a VM with no questions asked**. Windows XML validates. Passwords are never logged |
 | **4. Safety layer** | `Plan` / `Action` classes, dry-run printer, confirmation text listing every disk and partition, disk-identity re-check, VM guard, backup warning | Nothing (it guards the others) | Every later stage can only write through a confirmed `Plan`, and tests prove that a changed disk aborts the run |
 | **5. USB creator** | Ventoy-style USB: install Ventoy, copy ISOs and answer files, write `ventoy.json` | **Only a removable disk that isn't the system disk** | Tested first on a disk-image file, then on a USB passed through to a VM. That USB boots in a UEFI VM and installs unattended |
 | **6. Dual-boot logic** | Partition planner: shrink Windows, keep the EFI partition, place Linux in free space, GRUB with os-prober, Windows first then Linux | Plans only. Execution happens through the installers' own answer files | Dual boot works in a VM in both cases: from an empty disk, and from an existing Windows install. Both OSes boot from the GRUB menu |
-| **7. GUI + packaging** | PySide6 wizard (Detect, Choose, Download, Confirm, Build USB), progress bar, log panel. PyInstaller .exe and AppImage | Same as the stages it calls | A beginner can go from launch to a ready USB in a VM in about 5 clicks |
+| **7. GUI polish + packaging** | Finished wizard flow, progress bar, log panel, Linux AppImage, code signing (the window and the .exe already exist from Stage 1b) | Same as the stages it calls | A beginner can go from launch to a ready USB in a VM in about 5 clicks |
 
 **Known hard spots to plan for:**
 - **Dual boot from an empty disk needs two installer runs** (Windows first, then Linux). Fully "boot the USB once" needs Windows' first-logon step to reboot back into the USB. This is doable, but it's the trickiest part, so it's Stage 6.

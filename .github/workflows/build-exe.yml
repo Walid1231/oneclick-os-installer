@@ -1,0 +1,72 @@
+# build-exe.yml - GitHub builds the Windows .exe for us.
+#
+# When it runs:
+#   - every push to main      -> tests + .exe saved as a downloadable "artifact"
+#   - every tag like v0.1.0   -> the same, plus a Release with the .exe attached
+#   - "Run workflow" button   -> on demand, from the Actions tab
+name: Build Windows app
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed to create the Release
+
+jobs:
+  # 1) Check the Linux side on a real Linux machine.
+  test-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests
+        run: python -m unittest -v
+      - name: Real Linux scan (read-only)
+        run: python -m oneclick detect
+
+  # 2) Test on real Windows, then build the .exe.
+  build-windows:
+    runs-on: windows-latest
+    needs: test-linux
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PySide6 and PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-build.txt
+      - name: Unit tests (includes a real Windows scan)
+        run: python -m unittest -v
+      - name: Real Windows scan (read-only)
+        run: python -m oneclick detect
+      - name: Program window smoke test
+        env:
+          QT_QPA_PLATFORM: offscreen   # no screen on the build machine
+        run: python oneclick_app.py --selftest
+      - name: Build OneClickOSInstaller.exe
+        run: >
+          python -m PyInstaller --noconfirm --clean --onefile --windowed
+          --name OneClickOSInstaller
+          --hidden-import oneclick.detector.windows
+          --hidden-import oneclick.detector.linux
+          oneclick_app.py
+      - name: Save the .exe as a build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OneClickOSInstaller-windows
+          path: dist/OneClickOSInstaller.exe
+      - name: Publish a Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/OneClickOSInstaller.exe
+          body: |
+            Download **OneClickOSInstaller.exe** below and put it on your Desktop.
+            This version is READ-ONLY: it scans your PC and cannot change any disk.
