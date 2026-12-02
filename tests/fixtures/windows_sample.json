@@ -1,0 +1,67 @@
+{
+  "OsCaption": "Microsoft Windows 11 Pro",
+  "OsVersion": "10.0.22631",
+  "OsArchitecture": "64-bit",
+  "FirmwareType": "UEFI",
+  "Manufacturer": "innotek GmbH",
+  "Model": "VirtualBox",
+  "TotalRam": 8589398016,
+  "CpuName": "AMD Ryzen 5 5600H with Radeon Graphics         ",
+  "CpuCores": 4,
+  "CpuThreads": 4,
+  "Disks": [
+    {
+      "Number": 0,
+      "FriendlyName": "VBOX HARDDISK",
+      "Size": 85899345920,
+      "PartitionStyle": "2",
+      "BusType": "11",
+      "IsBoot": true,
+      "IsSystem": true,
+      "LargestFreeExtent": 0,
+      "MediaType": "3",
+      "Partitions": [
+        {"Number": 1, "Size": 104857600, "Type": "System",
+         "GptType": "{c12a7328-f81f-11d2-ba4b-00a0c93ec93b}", "DriveLetter": "\u0000",
+         "IsSystem": true, "IsBoot": false, "FileSystem": "FAT32", "Label": "", "SizeRemaining": 71000000},
+        {"Number": 2, "Size": 16777216, "Type": "Reserved",
+         "GptType": "{e3c9e316-0b5c-4db8-817d-f92df00215ae}", "DriveLetter": "\u0000",
+         "IsSystem": false, "IsBoot": false, "FileSystem": null, "Label": null, "SizeRemaining": null},
+        {"Number": 3, "Size": 85033222144, "Type": "Basic",
+         "GptType": "{ebd0a0a2-b9e5-4433-87c0-68b6b72699c7}", "DriveLetter": "C",
+         "IsSystem": false, "IsBoot": true, "FileSystem": "NTFS", "Label": "", "SizeRemaining": 61203156992},
+        {"Number": 4, "Size": 744488960, "Type": "Recovery",
+         "GptType": "{de94bba4-06d1-4d40-a16a-bfd50179d6ac}", "DriveLetter": "\u0000",
+         "IsSystem": false, "IsBoot": false, "FileSystem": "NTFS", "Label": "", "SizeRemaining": 110000000}
+      ]
+    },
+    {
+      "Number": 1,
+      "FriendlyName": "Kingston DataTraveler 3.0",
+      "Size": 31004295168,
+      "PartitionStyle": "MBR",
+      "BusType": "USB",
+      "IsBoot": false,
+      "IsSystem": false,
+      "LargestFreeExtent": 1048576,
+      "MediaType": "Unspecified",
+      "Partitions": [
+        {"Number": 1, "Size": 31003246592, "Type": "FAT32 XINT13",
+         "GptType": "", "DriveLetter": "E",
+         "IsSystem": false, "IsBoot": false, "FileSystem": "FAT32", "Label": "KINGSTON", "SizeRemaining": 30990000000}
+      ]
+    },
+    {
+      "Number": 2,
+      "FriendlyName": "WDC WD10EZEX-08WN4A0",
+      "Size": 1000204886016,
+      "PartitionStyle": "RAW",
+      "BusType": "SATA",
+      "IsBoot": false,
+      "IsSystem": false,
+      "LargestFreeExtent": 1000204886016,
+      "MediaType": "HDD",
+      "Partitions": []
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+# Stage 1 needs nothing outside the standard library.
+# Optional, gives more exact CPU-core and RAM numbers:
+psutil>=5.9
+
+# Later stages (do not install yet):
+# PySide6      - GUI (Stage 7)
+# requests     - ISO downloads (Stage 2)
+# Jinja2       - answer-file templates (Stage 3)
+# PyYAML       - Ubuntu autoinstall user-data (Stage 3)

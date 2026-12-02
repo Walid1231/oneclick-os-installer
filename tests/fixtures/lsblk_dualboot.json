@@ -1,0 +1,46 @@
+{
+  "blockdevices": [
+    {"name": "loop0", "path": "/dev/loop0", "size": 58130432, "type": "loop", "rm": false, "rota": false,
+     "tran": null, "model": null, "pttype": null, "parttype": null, "parttypename": null,
+     "fstype": "squashfs", "label": null, "mountpoint": "/snap/core22/1380", "fsavail": 0},
+    {"name": "zram0", "path": "/dev/zram0", "size": 8589934592, "type": "disk", "rm": false, "rota": false,
+     "tran": null, "model": null, "pttype": null, "parttype": null, "parttypename": null,
+     "fstype": "swap", "label": null, "mountpoint": "[SWAP]", "fsavail": null},
+    {"name": "sda", "path": "/dev/sda", "size": 15502147584, "type": "disk", "rm": true, "rota": false,
+     "tran": "usb", "model": "SanDisk Ultra", "pttype": "dos", "parttype": null, "parttypename": null,
+     "fstype": null, "label": null, "mountpoint": null, "fsavail": null,
+     "children": [
+       {"name": "sda1", "path": "/dev/sda1", "size": 15501098496, "type": "part", "rm": true, "rota": false,
+        "tran": null, "model": null, "pttype": "dos", "parttype": "0xc", "parttypename": "W95 FAT32 (LBA)",
+        "fstype": "vfat", "label": "USB16", "mountpoint": "/media/walid/USB16", "fsavail": 15000000000}
+     ]},
+    {"name": "sr0", "path": "/dev/sr0", "size": 1073741312, "type": "rom", "rm": true, "rota": true,
+     "tran": "sata", "model": "DVD-RW", "pttype": null, "parttype": null, "parttypename": null,
+     "fstype": null, "label": null, "mountpoint": null, "fsavail": null},
+    {"name": "nvme0n1", "path": "/dev/nvme0n1", "size": 512110190592, "type": "disk", "rm": false, "rota": false,
+     "tran": "nvme", "model": "Samsung SSD 970 EVO Plus 500GB", "pttype": "gpt", "parttype": null,
+     "parttypename": null, "fstype": null, "label": null, "mountpoint": null, "fsavail": null,
+     "children": [
+       {"name": "nvme0n1p1", "path": "/dev/nvme0n1p1", "size": 104857600, "type": "part", "rm": false,
+        "rota": false, "tran": "nvme", "model": null, "pttype": "gpt",
+        "parttype": "c12a7328-f81f-11d2-ba4b-00a0c93ec93b", "parttypename": "EFI System",
+        "fstype": "vfat", "label": "SYSTEM", "mountpoint": "/boot/efi", "fsavail": 70000000},
+       {"name": "nvme0n1p2", "path": "/dev/nvme0n1p2", "size": 16777216, "type": "part", "rm": false,
+        "rota": false, "tran": "nvme", "model": null, "pttype": "gpt",
+        "parttype": "e3c9e316-0b5c-4db8-817d-f92df00215ae", "parttypename": "Microsoft reserved",
+        "fstype": null, "label": null, "mountpoint": null, "fsavail": null},
+       {"name": "nvme0n1p3", "path": "/dev/nvme0n1p3", "size": 322122547200, "type": "part", "rm": false,
+        "rota": false, "tran": "nvme", "model": null, "pttype": "gpt",
+        "parttype": "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7", "parttypename": "Microsoft basic data",
+        "fstype": "ntfs", "label": "Windows", "mountpoint": null, "fsavail": null},
+       {"name": "nvme0n1p4", "path": "/dev/nvme0n1p4", "size": 734003200, "type": "part", "rm": false,
+        "rota": false, "tran": "nvme", "model": null, "pttype": "gpt",
+        "parttype": "de94bba4-06d1-4d40-a16a-bfd50179d6ac", "parttypename": null,
+        "fstype": "ntfs", "label": "Recovery", "mountpoint": null, "fsavail": null},
+       {"name": "nvme0n1p5", "path": "/dev/nvme0n1p5", "size": 161061273600, "type": "part", "rm": false,
+        "rota": false, "tran": "nvme", "model": null, "pttype": "gpt",
+        "parttype": "0fc63daf-8483-4772-8e79-3d69d8477de4", "parttypename": "Linux filesystem",
+        "fstype": "ext4", "label": null, "mountpoint": "/", "fsavail": null}
+     ]}
+  ]
+}
